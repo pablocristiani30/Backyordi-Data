@@ -2,10 +2,14 @@ name: Update FPL data
 
 on:
   schedule:
-    # Every 15 minutes. GitHub does not guarantee punctuality - scheduled runs
-    # are best-effort and get delayed or dropped under load - so treat this as
-    # "usually fresh within ~20 minutes", never as live.
-    - cron: "*/15 * * * *"
+    # GitHub does not honour high-frequency crons. A "*/15" request produced
+    # roughly 19 runs a day, not 96, and lately 1-2. Asking for a handful of
+    # specific times is honoured far more reliably than asking for many.
+    # Times are UTC; Guatemala is UTC-6.
+    - cron: "40 10 * * *"   # 04:40 local - after overnight results settle
+    - cron: "40 16 * * *"   # 10:40 local - midday team news
+    - cron: "40 22 * * *"   # 16:40 local - evening
+    - cron: "40 4 * * *"    #  22:40 local - late, catches late deadlines
   workflow_dispatch:        # adds a "Run workflow" button for manual refreshes
 
 permissions:

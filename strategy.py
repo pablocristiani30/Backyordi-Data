@@ -15,7 +15,7 @@ The rule, stated plainly:
       k =  0.0  when the tie is close  (just maximise points)
       k = -0.4  when clear underdog    (reward spread)
 """
-import json, os, itertools
+import json, os, math, itertools
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -114,9 +114,26 @@ neutral = pick_xi(data["my_squad"], 0.0)
 margin = neutral["mu"] - opp_mu
 combined_sd = (neutral["sd"] ** 2 + 8.0 ** 2) ** 0.5
 
-if margin > 1.0 * combined_sd:
+# Posture from an estimated win probability, not from a margin-to-spread ratio.
+#
+# The old test was |margin| > 1.0 * combined_sd, which is far too lenient: a
+# margin of -8.1 against a spread of 13.3 was called a "close tie" while the
+# full simulation put the real chance of winning at 34%. One standard deviation
+# is a ~16% / ~84% split, so by the time that test fired the matchup was long
+# since decided.
+#
+# Normal approximation of P(win) from the margin, then thresholds on the
+# probability itself, which is the thing actually being reasoned about.
+def _phi(z):
+    """Standard normal CDF via the error function."""
+    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+
+
+p_win_est = _phi(margin / combined_sd) if combined_sd else 0.5
+
+if p_win_est >= 0.60:
     posture, k = "clear favourite", 0.4
-elif margin < -1.0 * combined_sd:
+elif p_win_est <= 0.40:
     posture, k = "clear underdog", -0.4
 else:
     posture, k = "close tie", 0.0
@@ -130,6 +147,7 @@ data["risk_model"] = {
     "opp_projected": round(opp_mu, 1),
     "margin": round(margin, 1),
     "combined_sd": round(combined_sd, 1),
+    "p_win_estimate": round(p_win_est, 3),
     "explanation": {
         "clear favourite": "Projected to win by more than a typical weekly swing. Minimise spread - take the high floor, bench the lottery tickets.",
         "close tie": "Too close to call. Just maximise expected points.",
