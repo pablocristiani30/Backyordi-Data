@@ -1,0 +1,215 @@
+<title>Matchday Brief</title>
+<meta name="claude:search" content="A football news front page for a Premier League fantasy draft manager. It shows the week's head-to-head matchup and win chance, player availability flags, ranked Premier League headlines and a Real Madrid column. Styled like a matchday programme with a deep purple band and a gold-ruled side column; also called a news digest or briefing.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a morning read before the deadline
+   IDEA a matchday programme: club band on top, the week's fixture, then the papers
+   PICTURE the head-to-head card with a win-probability bar, filling the band's right side
+   COLOUR white ground, Premier League purple band, magenta accent, Real Madrid gold for its column
+   TYPE Barlow Condensed display + Source Sans 3 text
+   LAYOUT laptop: band (title left, matchup right), alerts strip, PL column 2/3 + RM column 1/3; phone: stacked in that order */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120a14);--ink:light-dark(#170f1a,#f3eef5);--mute:light-dark(#5d5363,#b5a9ba);--rule:light-dark(#e6e0e9,#2e2333);--band:#38003c;--bandInk:#ffffff;--accent:light-dark(#d4004b,#ff4f8b);--gold:light-dark(#9a7426,#d9b25e);--goldSoft:light-dark(#faf5ea,#1d1710);--chip:light-dark(#f3edf5,#241a28)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--band);color:var(--bandInk);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.25rem);padding-bottom:2.25rem}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:end}
+h1{font:700 clamp(40px,6vw,64px)/1.02 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+.lede{margin:.6rem 0 0;color:#e7d6ea;max-width:36ch}
+.updated{margin-top:1rem;font-size:14px;color:#cdb8d1}
+.match{background:#4b0a50;border-radius:10px;padding:20px 22px}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.teams b{font:700 clamp(22px,3vw,30px)/1.05 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
+.teams b:last-child{text-align:right}
+.vs{font-size:14px;color:#cdb8d1}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:16px 0 8px;background:#2a002d}
+.bar i{background:#ff2e7a}
+.bar span{flex:1}
+.odds{display:flex;justify-content:space-between;font-size:15px;font-variant-numeric:tabular-nums}
+.odds strong{font:700 26px/1 "Barlow Condensed",sans-serif}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px 18px;margin-top:16px;padding-top:14px;border-top:1px solid #6d2a72;font-size:14px;color:#e7d6ea}
+.meta strong{display:block;color:#fff;font-size:17px;white-space:nowrap}
+.alerts{border-bottom:1px solid var(--rule);padding-block:18px}
+.alerts h2,.col h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.alist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.al{border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:6px;padding:10px 12px}
+.al.opp{border-left-color:var(--mute)}
+.al.fa{border-left-color:var(--gold)}
+.al b{font-size:16px}
+.al small{display:block;color:var(--mute);font-size:14px}
+.main{padding-block:28px 48px}
+.main .wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.colhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:3px solid var(--ink);margin-bottom:6px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{font:600 14px "Source Sans 3",sans-serif;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.story{padding:16px 0;border-bottom:1px solid var(--rule)}
+.story h3{font:700 22px/1.15 "Barlow Condensed",sans-serif;margin:4px 0 6px}
+.story h3 a{text-decoration:none}
+.story h3 a:hover{text-decoration:underline;text-decoration-thickness:2px}
+.story.lead h3{font-size:clamp(30px,4vw,40px);line-height:1.04}
+.story.lead p{font-size:17px}
+.story p{margin:0;color:var(--mute)}
+.src{font-size:14px;color:var(--mute)}
+.src b{color:var(--accent);font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{font-size:13px;background:var(--chip);border-radius:4px;padding:2px 8px}
+.tags span.me{background:var(--accent);color:#fff}
+.rm{background:var(--goldSoft);border-top:4px solid var(--gold);padding:16px 18px 6px;border-radius:0 0 8px 8px}
+.rm .colhead{border-bottom-color:var(--gold)}
+.rm h2{color:var(--gold)}
+.rm .story h3{font-size:20px}
+.rm .src b{color:var(--gold)}
+.empty{color:var(--mute);padding:20px 0}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+@media(max-width:860px){.top .wrap,.main .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .8s ease}}
+</style>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Matchday Brief</h1>
+      <p class="lede">The Premier League stories that touch your squad this week, plus what is happening at Real Madrid.</p>
+      <div class="updated" id="updated">Loading the latest news…</div>
+    </div>
+    <div class="match" id="match" aria-label="This week's head-to-head"></div>
+  </div>
+</header>
+
+<section class="band alerts">
+  <div class="wrap">
+    <h2>Availability flags</h2>
+    <div class="alist" id="alerts"></div>
+  </div>
+</section>
+
+<main class="band main">
+  <div class="wrap">
+    <section class="col" aria-labelledby="plh">
+      <div class="colhead">
+        <h2 id="plh">Premier League</h2>
+        <div class="filters" role="group" aria-label="Filter stories">
+          <button id="f-all" aria-pressed="true" data-f="all">All stories</button>
+          <button id="f-mine" aria-pressed="false" data-f="mine">Touches my team</button>
+        </div>
+      </div>
+      <div id="pl"></div>
+    </section>
+    <aside class="col rm" aria-labelledby="rmh">
+      <div class="colhead"><h2 id="rmh">Real Madrid</h2></div>
+      <div id="rm"></div>
+    </aside>
+  </div>
+  <div class="wrap"><p class="note" id="note"></p></div>
+</main>
+
+<script type="application/json" id="seed">null</script>
+<script>
+{
+const RAW = "https://raw.githubusercontent.com/pablocristiani30/backyordi-data/main/news_data.json";
+const SOURCES = ["news_data.json", "../news_data.json", RAW];
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "#";
+let data = null, filter = "all";
+
+function ago(iso) {
+  if (!iso) return "";
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 60) return `${Math.max(m, 1)} min ago`;
+  if (m < 48 * 60) return `${Math.round(m / 60)} h ago`;
+  return new Date(iso).toLocaleDateString(undefined, {day: "numeric", month: "short"});
+}
+function untilDeadline(iso) {
+  if (!iso) return "";
+  const m = Math.round((new Date(iso) - Date.now()) / 60000);
+  if (m <= 0) return "Passed";
+  const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return d ? `${d}d ${h}h` : `${h}h ${m % 60}m`;
+}
+const isMine = it => (it.tags || []).some(t => /^(Your|Opponent)/.test(t));
+
+function story(it, lead) {
+  const tags = (it.tags || []).map(t => `<span class="${/^Your player/.test(t) ? "me" : ""}">${esc(t)}</span>`).join("");
+  return `<article class="story${lead ? " lead" : ""}">
+    <div class="src"><b>${esc(it.source)}</b> ${esc(ago(it.published))}</div>
+    <h3><a href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
+    ${it.summary ? `<p>${esc(it.summary)}</p>` : ""}
+    ${tags ? `<div class="tags">${tags}</div>` : ""}
+  </article>`;
+}
+
+function renderMatch(c) {
+  const p = typeof c.p_win === "number" ? Math.round(c.p_win * 100) : null;
+  $("match").innerHTML = `
+    <div class="teams"><b>${esc(c.team || "Your team")}</b><span class="vs">v</span><b>${esc(c.opponent || "Opponent")}</b></div>
+    ${p === null ? "" : `<div class="bar" role="img" aria-label="Win chance ${p} percent"><i style="width:${p}%"></i><span></span></div>
+    <div class="odds"><span><strong>${p}%</strong> you</span><span><strong>${100 - p}%</strong> them</span></div>`}
+    <div class="meta">
+      <div>Gameweek<strong>${esc(c.gameweek ?? "–")}</strong></div>
+      <div>Deadline in<strong>${esc(untilDeadline(c.deadline) || "–")}</strong></div>
+      <div>Posture<strong>${esc(c.posture || "–")}</strong></div>
+    </div>
+    ${c.summary ? `<div class="meta" style="display:block">${esc(c.summary)}</div>` : ""}`;
+}
+
+function renderAlerts(list) {
+  const cls = {"Your squad": "", "Opponent": "opp", "Waiver target": "fa"};
+  $("alerts").innerHTML = list.length ? list.map(a => `
+    <div class="al ${cls[a.group] || ""}"><b>${esc(a.name)}</b> <span class="src">${esc(a.team)} ${esc(a.pos)}</span>
+      <small>${esc(a.group)}: ${esc(a.status)}${a.chance != null ? `, ${esc(a.chance)}% to play` : ""}</small>
+      ${a.news ? `<small>${esc(a.news)}</small>` : ""}</div>`).join("")
+    : `<div class="empty">No flags on your squad, your opponent or top waiver targets.</div>`;
+}
+
+function renderLists() {
+  const pl = (data.premier_league || []).filter(it => filter === "all" || isMine(it));
+  $("pl").innerHTML = pl.length ? pl.map((it, i) => story(it, i === 0)).join("")
+    : `<div class="empty">No stories ${filter === "mine" ? "mention your players or clubs" : "yet"}.</div>`;
+  const rm = data.real_madrid || [];
+  $("rm").innerHTML = rm.length ? rm.map(it => story(it, false)).join("") : `<div class="empty">No Real Madrid stories right now.</div>`;
+}
+
+function render() {
+  const c = data.context || {};
+  const when = data.generated_at ? new Date(data.generated_at) : null;
+  $("updated").textContent = when ? `Updated ${when.toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}` : "";
+  renderMatch(c);
+  renderAlerts(data.availability || []);
+  renderLists();
+  const errs = (data.feed_errors || []).length;
+  $("note").textContent = [data.seeded, errs ? `${errs} feed${errs > 1 ? "s" : ""} could not be reached on the last refresh.` : ""].filter(Boolean).join(" ");
+}
+
+document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
+  filter = b.dataset.f;
+  document.querySelectorAll(".filters button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  if (data) renderLists();
+}));
+
+async function load() {
+  for (const src of SOURCES) {
+    try {
+      const r = await fetch(src, {cache: "no-store"});
+      if (r.ok) { const j = await r.json(); if (j && j.premier_league) return j; }
+    } catch (e) { /* try the next source */ }
+  }
+  try { return JSON.parse($("seed").textContent); } catch (e) { return null; }
+}
+
+load().then(d => {
+  if (!d) { $("updated").textContent = "Couldn't load the news file. Run the Update FPL data workflow, then refresh."; return; }
+  data = d; render();
+  setInterval(() => renderMatch(data.context || {}), 60000);
+});
+}
+</script>
